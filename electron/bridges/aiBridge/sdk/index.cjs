@@ -176,6 +176,7 @@ const DRIVER_REGISTRY = {
     async runTurn(ctx) {
       const codebuddy = getCodebuddy();
       const codebuddySessionManager = getCodebuddySessionManager();
+      const requestUserForm = ctx.allowNativeUserQuestions === true ? ctx.requestUserForm : undefined;
       // Build the permission handler: when the CLI hits a security restriction,
       // auto-confirm (auto mode) or prompt the user (confirm mode) instead of
       // throwing an error.
@@ -183,6 +184,8 @@ const DRIVER_REGISTRY = {
         permissionMode: ctx.permissionMode,
         chatSessionId: ctx.chatSessionId,
         requestApproval: ctx.requestApprovalFromRenderer,
+        requestUserForm,
+        signal: ctx.signal || ctx.abortController?.signal,
       });
       // Build the elicitation handler: forwards create/complete events to the
       // renderer and waits for the user's decision via the session manager's
@@ -222,6 +225,7 @@ const DRIVER_REGISTRY = {
         }),
         elicitation,
         canUseTool,
+        allowNativeUserQuestions: typeof requestUserForm === "function",
       });
 
       const sessionKey = [

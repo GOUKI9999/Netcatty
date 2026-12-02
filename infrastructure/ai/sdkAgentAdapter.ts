@@ -72,6 +72,7 @@ interface SdkAgentBridge {
     codexRuntime?: 'sdk' | 'app-server',
     permissionMode?: AIPermissionMode,
     codebuddyOptions?: ExternalAgentConfig['codebuddyOptions'],
+    allowNativeUserQuestions?: boolean,
   ): Promise<{ ok: boolean; error?: unknown }>;
   aiSdkAgentSteer?(
     requestId: string,
@@ -367,6 +368,7 @@ export async function runSdkAgentTurn(
     sdkBackend === 'codex' ? (config.codexRuntime ?? 'sdk') : undefined,
     permissionMode,
     sdkBackend === 'codebuddy' ? getCodebuddySdkOptions(config) : undefined,
+    config.allowNativeUserQuestions === true,
   ).then((result) => {
     if (result?.ok === false) {
       settle(() => {
