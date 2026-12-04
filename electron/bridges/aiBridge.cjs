@@ -135,6 +135,7 @@ function getSkillsCliInvocation() {
 function buildExternalAgentSystemContext({ mode, chatSessionId, defaultTargetSession, userSkillsContext }) {
   const chatTextFileOfferGuidance = 'For a requested downloadable text file whose contents you already know or may read with existing permissions, you may emit a netcatty-file fenced block with a single JSON line containing name and content. Use only a basename ending in .txt, .md, .csv, .tsv or .json and at most 256 KiB of UTF-8 content, then close the fence. The user chooses whether to save it. Never share credentials or pretend an inaccessible path is an attachment. ';
   const userSkillsPreamble = userSkillsContext ? `${userSkillsContext}\n\n` : "";
+  const fileDeliveryGuidance = `For output files, summarize the result in chat and verify the file if your tools permit it. Give its source (local machine, named SSH host, or agent sandbox) and absolute path as plain text, not a file: or sandbox: link. If you cannot share a readable file, paste the relevant content in numbered parts. Never upload or start a web server merely to deliver a file without the user's request. `;
   if (mode === "skills") {
     const { commandPrefix: cliCommandPrefix, launcherPath, usesLauncher } = getSkillsCliInvocation();
     const skillHint = existsSync(NETCATTY_TOOL_SKILL_PATH)
@@ -174,6 +175,7 @@ function buildExternalAgentSystemContext({ mode, chatSessionId, defaultTargetSes
     return (
       `${userSkillsPreamble}` +
       `[Context: You are inside Netcatty, a multi-session terminal manager. ` +
+      `${fileDeliveryGuidance}` +
       `${skillHint}` +
       `${cliHint}` +
       `${scopeHint}` +
@@ -207,6 +209,7 @@ function buildExternalAgentSystemContext({ mode, chatSessionId, defaultTargetSes
   return appendVaultAgentGuidance(
     `${userSkillsPreamble}` +
     `[Context: You are inside Netcatty, a multi-session terminal manager. ` +
+    `${fileDeliveryGuidance}` +
     `Use the "netcatty-remote-hosts" MCP tools to operate only on the terminal sessions exposed by Netcatty. ` +
     `For local files explicitly attached by the user, use the list_attachments and read_attachment tools. Do not use local shell or local filesystem tools for unrelated local-machine work. ` +
     `Those sessions may be remote hosts, a local terminal, or Mosh-backed shells. ` +
