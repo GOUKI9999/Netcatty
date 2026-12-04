@@ -23,6 +23,20 @@ test('ordinary web links still use Streamdown and unsafe schemes remain inert', 
   assert.doesNotMatch(markup, /href="javascript:|\[blocked\]/);
 });
 
+test('web links show their actual origin before the existing confirmation', () => {
+  const markup = render('[Report](https://docs.example.net/report) / [Local][l] / [International](https://bücher.example/manual)\n\n[l]: http://127.0.0.1:8080/path');
+  assert.equal((markup.match(/data-streamdown="link"/g) ?? []).length, 3);
+  assert.match(markup, /Report \(https:\/\/docs\.example\.net\)/);
+  assert.match(markup, /Local \(http:\/\/127\.0\.0\.1:8080\)/);
+  assert.match(markup, /International \(https:\/\/xn--bcher-kva\.example\)/);
+  assert.doesNotMatch(markup, /<a\b|href=/);
+});
+
+test('origin labels do not repeat literal URLs or add an origin to file paths and code', () => {
+  const markup = render('<https://docs.example.net> / [File](file:///tmp/report.md) / `[Example](https://example.net/path)`');
+  assert.doesNotMatch(markup, /docs\.example\.net \(|\(file:\/\/|\(https:\/\/example\.net\)/);
+});
+
 test('code stays untouched and remote link credentials are not exposed by a notice', () => {
   const markup = render('`[Example](sandbox:/example.md)` / [Report](sftp://user:secret@build.example/tmp/r.md)');
   assert.match(markup, /\[Example\]\(sandbox:\/example\.md\)/);

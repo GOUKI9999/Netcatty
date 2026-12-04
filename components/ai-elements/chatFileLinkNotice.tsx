@@ -32,9 +32,19 @@ export function classifyFileLocation(value: string): FileLocation | null {
 }
 
 type MarkdownNode = {
-  type: string; url?: string; identifier?: string; children?: MarkdownNode[];
+  type: string; url?: string; identifier?: string; value?: string; children?: MarkdownNode[];
   data?: { hName?: string; hProperties?: Record<string, unknown> };
 };
+
+function getWebLinkOrigin(target: string): string | null {
+  if (!/^https?:\/\//i.test(target) || /\p{Cc}/u.test(target)) return null;
+  try {
+    const url = new URL(target);
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
 
 function walk(node: MarkdownNode, visit: (item: MarkdownNode) => void) {
   visit(node);
@@ -43,7 +53,7 @@ function walk(node: MarkdownNode, visit: (item: MarkdownNode) => void) {
 
 // Preserve the file reference as inert text before the usual URL sanitizer
 // removes its href. This never extends Streamdown's navigation policy.
-function remarkFileLinkNotices() {
+function remarkChatLinkSources() {
   return (root: MarkdownNode) => {
     const references = new Map<string, string>();
     walk(root, node => {
@@ -54,14 +64,22 @@ function remarkFileLinkNotices() {
     walk(root, node => {
       const target = node.type === 'link' ? node.url
         : node.type === 'linkReference' ? references.get(node.identifier ?? '') : undefined;
-      if (target && classifyFileLocation(target)) {
+      if (!target) return;
+      if (classifyFileLocation(target)) {
         node.data = { ...node.data, hName: 'span', hProperties: { title: marker + target } };
+        return;
       }
+      const origin = getWebLinkOrigin(target);
+      const [label, ...others] = node.children ?? [];
+      // An exact, credential-free URL already tells the user where it goes.
+      if (!origin || !label || (!others.length && label.type === 'text' && label.value === target &&
+        (target === origin || target.startsWith(`${origin}/`)))) return;
+      node.children?.push({ type: 'text', value: ` (${origin})` });
     });
   };
 }
 
-export const chatFileRemarkPlugins = [...Object.values(defaultRemarkPlugins), remarkFileLinkNotices];
+export const chatFileRemarkPlugins = [...Object.values(defaultRemarkPlugins), remarkChatLinkSources];
 
 export function ChatFileLinkSpan({ title, children, ...rest }: ComponentPropsWithoutRef<'span'> & { node?: unknown }) {
   const { t } = useI18n();
